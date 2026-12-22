@@ -34,8 +34,14 @@ Prayer Timetable is a custom Home Assistant integration that extracts daily Fajr
 3. Choose one PDF source:
    - **Upload PDF** uploads a timetable from your browser and stores it at `/config/prayer_timetable/`.
    - **PDF path** is for a timetable already accessible inside the Home Assistant runtime, for example `/config/prayer_timetable/oxford.pdf`.
-4. Optionally set **Year** and **Month** when rows contain only a day number, for example `2026` and `March`.
-5. Optionally set **Date format** for unusual date strings, using Python `strptime` syntax such as `%d %B %Y`.
+4. Leave **Year**, **Month** and **Date format** empty unless the PDF does not say which month it is for, or prints dates in an unusual way (Python `strptime` syntax such as `%d %B %Y`).
+5. Check the preview of every parsed day. Nothing is created until you confirm. From here you can also:
+   - **choose the columns** yourself, if a prayer was read from the wrong one or you want Jamaa times instead of start times
+   - **go back** to change the PDF, year or month
+
+### Updating the PDF
+
+When a new timetable comes out, open **Settings → Devices & services → Prayer Timetable**, select **Reconfigure** from the entry's three-dot menu and upload the new PDF. You get the same preview, and the existing sensors, dashboards and automations keep working. Columns you chose yourself are reused.
 
 Paths from the machine where you run a browser or development shell are not automatically available in Home Assistant containers. Use **Upload PDF** or a path mounted into Home Assistant, normally under `/config`.
 
@@ -142,7 +148,9 @@ Use **Upload PDF**, or provide a path visible inside the Home Assistant runtime.
 
 ### Could not parse prayer rows
 
-PDF timetables differ substantially. The parser first tries tables, then text lines. It works best when each row includes a date or day number followed by five prayer times. Supply Year and Month when the timetable contains only day numbers.
+The parser looks for rows with a day and at least four times, then matches the columns to the prayer names above them. It handles start and Jamaa sub-columns, Hijri dates, 12 and 24-hour times, right-to-left column order, several months per PDF and months printed side by side.
+
+If the times are found but the headings are not recognised, you are asked to choose the columns. Scanned or image-only PDFs have no text to read and are not supported.
 
 ### Integration does not appear after installation
 
@@ -163,8 +171,12 @@ logger:
 This repository also includes a command-line extractor for local use:
 
 ```bash
-uv run prayer-extract timetable.pdf prayer-times.csv --year 2026 --month March
+uv run prayer-extract timetable.pdf prayer-times.csv
 ```
+
+It lists the columns it found. Use `--columns 2,5,7,8,10` to choose them for Fajr, Dhuhr, Asr, Maghrib and Isha, and `--year`/`--month` if the PDF does not show them.
+
+Run the parser tests with `uv run pytest`. The command for the Home Assistant config flow tests is at the top of [`tests/test_config_flow.py`](tests/test_config_flow.py).
 
 ## Support and contributing
 

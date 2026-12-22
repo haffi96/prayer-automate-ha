@@ -2,20 +2,41 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, timedelta
 import logging
 from pathlib import Path
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_DATE_FORMAT, CONF_MONTH, CONF_PDF_PATH, CONF_YEAR, DOMAIN, PRAYERS
-from .extract import PrayerRow, extract_prayer_rows, output_time
+from .const import (
+    CONF_COLUMNS,
+    CONF_DATE_FORMAT,
+    CONF_MONTH,
+    CONF_PDF_PATH,
+    CONF_YEAR,
+    DOMAIN,
+    PRAYERS,
+)
+from .extract import PrayerRow, Timetable, extract_timetable
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def load_timetable(data: Mapping[str, Any]) -> Timetable:
+    """Parse the PDF described by config entry data. Blocking."""
+    return extract_timetable(
+        Path(data[CONF_PDF_PATH]),
+        data.get(CONF_YEAR),
+        data.get(CONF_MONTH),
+        data.get(CONF_DATE_FORMAT),
+        data.get(CONF_COLUMNS),
+    )
 
 
 @dataclass(frozen=True)
@@ -47,26 +68,15 @@ class PrayerTimetableCoordinator(DataUpdateCoordinator[PrayerTimetableData]):
 
     async def _async_update_data(self) -> PrayerTimetableData:
         """Load and parse the PDF timetable."""
-        pdf_path = Path(self.config_entry.data[CONF_PDF_PATH])
-        year = self.config_entry.data.get(CONF_YEAR)
-        month = self.config_entry.data.get(CONF_MONTH)
-        date_format = self.config_entry.data.get(CONF_DATE_FORMAT)
-
         try:
-            rows = await self.hass.async_add_executor_job(
-                extract_prayer_rows,
-                pdf_path,
-                year,
-                month,
-                date_format,
-                False,
-            )
+            timetable = await self.hass.async_add_executor_job(load_timetable, self.config_entry.data)
         except Exception as err:  # noqa: BLE001
             raise UpdateFailed(f"Failed to parse prayer timetable PDF: {err}") from err
+        if not timetable.rows:
+            raise UpdateFailed("Could not match the timetable columns to the prayers")
 
         today = dt_util.now().date()
-        rows_by_day = {row.day: row for row in rows if isinstance(row.day, date)}
-        today_row = rows_by_day.get(today)
+        today_row = next((row for row in timetable.rows if row.day == today), None)
         prayer_datetimes = _row_datetimes(today_row) if today_row else {}
         now = dt_util.now()
         upcoming = [(prayer, value) for prayer, value in prayer_datetimes.items() if value >= now]
@@ -78,22 +88,17 @@ class PrayerTimetableCoordinator(DataUpdateCoordinator[PrayerTimetableData]):
             prayer_datetimes=prayer_datetimes,
             next_prayer=next_prayer,
             next_prayer_time=next_prayer_time,
-            row_count=len(rows),
+            row_count=len(timetable.rows),
         )
 
 
 def _row_datetimes(row: PrayerRow) -> dict[str, datetime]:
-    """Convert a prayer row into timezone-aware datetimes for today."""
-    if not isinstance(row.day, date):
-        return {}
-
-    timezone = dt_util.DEFAULT_TIME_ZONE
-    values: dict[str, datetime] = {}
-    for prayer in PRAYERS:
-        hour_text, minute_text = output_time(getattr(row, prayer), prayer).split(":", maxsplit=1)
-        values[prayer] = datetime.combine(
-            row.day,
-            time(int(hour_text), int(minute_text)),
-            tzinfo=timezone,
-        )
+    """Convert a prayer row into timezone-aware datetimes."""
+    values = {
+        prayer: datetime.combine(row.day, getattr(row, prayer), tzinfo=dt_util.DEFAULT_TIME_ZONE)
+        for prayer in PRAYERS
+    }
+    # In summer Isha can fall after midnight, which is the next calendar day.
+    if values["isha"] < values["maghrib"]:
+        values["isha"] += timedelta(days=1)
     return values

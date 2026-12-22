@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Prayer Timetable",
-        "description": "Upload a PDF from this device, or provide a path already available to Home Assistant. Uploaded PDFs are stored in /config/prayer_timetable/.",
+        "description": "Upload a timetable PDF, or give a path Home Assistant can read. You can check the times on the next screen before anything is created.",
         "data": {
           "name": "Name",
           "pdf_upload": "Upload PDF",
@@ -11,38 +11,117 @@
           "year": "Year",
           "month": "Month",
           "date_format": "Date format"
+        },
+        "data_description": {
+          "pdf_upload": "Stored in /config/prayer_timetable/. Leave empty to keep the PDF you already uploaded.",
+          "pdf_path": "Instead of uploading, for example /config/prayer_timetable/timetable.pdf",
+          "year": "Only needed if the PDF does not show it.",
+          "month": "Only needed if the PDF does not show it.",
+          "date_format": "Only for unusual dates, for example %d %B %Y"
+        }
+      },
+      "preview": {
+        "title": "Check the prayer times",
+        "description": "Found **{count} days**, {first} to {last}. Compare a few with your PDF.\n\n{notes}\n\n{table}",
+        "menu_options": {
+          "create": "Looks right, create the sensors",
+          "columns": "Wrong times, choose the columns",
+          "user": "Change the PDF or dates",
+          "update": "Looks right, update the sensors",
+          "reconfigure": "Change the PDF or dates"
+        }
+      },
+      "columns": {
+        "title": "Choose the columns",
+        "description": "Pick the column of the PDF to use for each prayer. The first few times of each column are shown. Choose the Jamaa columns here if you want congregation times.",
+        "data": {
+          "fajr": "Fajr",
+          "dhuhr": "Dhuhr",
+          "asr": "Asr",
+          "maghrib": "Maghrib",
+          "isha": "Isha"
+        }
+      },
+      "reconfigure": {
+        "title": "Update the timetable",
+        "description": "Upload the new PDF. Your sensors, dashboards and automations stay the same. You can check the times on the next screen before anything changes.",
+        "data": {
+          "pdf_upload": "Upload PDF",
+          "pdf_path": "PDF path",
+          "year": "Year",
+          "month": "Month",
+          "date_format": "Date format"
+        },
+        "data_description": {
+          "pdf_upload": "Leave empty to keep the current PDF, for example to choose other columns.",
+          "pdf_path": "Instead of uploading, for example /config/prayer_timetable/timetable.pdf",
+          "year": "Only needed if the PDF does not show it.",
+          "month": "Only needed if the PDF does not show it.",
+          "date_format": "Only for unusual dates, for example %d %B %Y"
         }
       }
     },
     "error": {
-      "cannot_parse": "Could not parse prayer rows from the PDF.",
+      "cannot_parse": "No rows with a day and prayer times were found in the PDF.",
       "file_not_found": "The PDF file could not be found.",
       "invalid_pdf": "The uploaded file must be a PDF.",
-      "invalid_year": "Year must be a number.",
+      "invalid_year": "Enter a four-digit year.",
       "invalid_month": "Month must be a number or English month name.",
       "pdf_required": "Upload a PDF or enter a Home Assistant file path.",
-      "upload_failed": "The PDF upload could not be saved."
+      "upload_failed": "The PDF upload could not be saved.",
+      "no_text": "This PDF has no readable text; it is probably a scan or an image. Ask for the original PDF.",
+      "period_unknown": "The PDF does not say which month and year it is for. Enter them below.",
+      "columns_changed": "The chosen columns do not exist on every page of this PDF."
     },
     "abort": {
-      "already_configured": "This PDF path is already configured."
+      "already_configured": "This PDF path is already configured.",
+      "reconfigure_successful": "The timetable was updated."
     }
   },
   "entity": {
     "sensor": {
-      "fajr": {"name": "Fajr"},
-      "dhuhr": {"name": "Dhuhr"},
-      "asr": {"name": "Asr"},
-      "maghrib": {"name": "Maghrib"},
-      "isha": {"name": "Isha"},
-      "fajr_time": {"name": "Fajr time"},
-      "dhuhr_time": {"name": "Dhuhr time"},
-      "asr_time": {"name": "Asr time"},
-      "maghrib_time": {"name": "Maghrib time"},
-      "isha_time": {"name": "Isha time"},
-      "next_prayer": {"name": "Next prayer"},
-      "next_prayer_time": {"name": "Next prayer time"},
-      "next_prayer_time_display": {"name": "Next prayer time display"},
-      "row_count": {"name": "Rows parsed"}
+      "fajr": {
+        "name": "Fajr"
+      },
+      "dhuhr": {
+        "name": "Dhuhr"
+      },
+      "asr": {
+        "name": "Asr"
+      },
+      "maghrib": {
+        "name": "Maghrib"
+      },
+      "isha": {
+        "name": "Isha"
+      },
+      "fajr_time": {
+        "name": "Fajr time"
+      },
+      "dhuhr_time": {
+        "name": "Dhuhr time"
+      },
+      "asr_time": {
+        "name": "Asr time"
+      },
+      "maghrib_time": {
+        "name": "Maghrib time"
+      },
+      "isha_time": {
+        "name": "Isha time"
+      },
+      "next_prayer": {
+        "name": "Next prayer"
+      },
+      "next_prayer_time": {
+        "name": "Next prayer time"
+      },
+      "next_prayer_time_display": {
+        "name": "Next prayer time display"
+      },
+      "row_count": {
+        "name": "Rows parsed"
+      }
     }
   }
 }

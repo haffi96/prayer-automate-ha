@@ -14,7 +14,6 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, PRAYERS
 from .coordinator import PrayerTimetableCoordinator
-from .extract import output_time
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -114,10 +113,7 @@ class PrayerTimetableSensor(CoordinatorEntity[PrayerTimetableCoordinator], Senso
         if self.entity_description.display_prayer:
             if data.today_row is None:
                 return None
-            return output_time(
-                getattr(data.today_row, self.entity_description.display_prayer),
-                self.entity_description.display_prayer,
-            )
+            return getattr(data.today_row, self.entity_description.display_prayer).strftime("%H:%M")
         if self.entity_description.key == "next_prayer":
             return data.next_prayer
         if self.entity_description.key == "next_prayer_time":
