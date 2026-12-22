@@ -11,9 +11,9 @@ from homeassistant.exceptions import HomeAssistantError
 import homeassistant.helpers.config_validation as cv
 import voluptuous as vol
 
-from .const import CONF_DATE_FORMAT, CONF_MONTH, CONF_PDF_PATH, CONF_YEAR, DOMAIN
-from .coordinator import PrayerTimetableCoordinator
-from .extract import extract_prayer_rows, write_csv
+from .const import DOMAIN
+from .coordinator import PrayerTimetableCoordinator, load_timetable
+from .extract import write_csv
 
 PLATFORMS = (Platform.SENSOR,)
 
@@ -27,20 +27,8 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
             raise HomeAssistantError("Unknown Prayer Timetable config entry")
 
         output_path = Path(call.data["output_path"])
-        pdf_path = Path(entry.data[CONF_PDF_PATH])
-        year = entry.data.get(CONF_YEAR)
-        month = entry.data.get(CONF_MONTH)
-        date_format = entry.data.get(CONF_DATE_FORMAT)
-
-        rows = await hass.async_add_executor_job(
-            extract_prayer_rows,
-            pdf_path,
-            year,
-            month,
-            date_format,
-            False,
-        )
-        await hass.async_add_executor_job(write_csv, rows, output_path)
+        timetable = await hass.async_add_executor_job(load_timetable, entry.data)
+        await hass.async_add_executor_job(write_csv, timetable.rows, output_path)
 
     hass.services.async_register(
         DOMAIN,
