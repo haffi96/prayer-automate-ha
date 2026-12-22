@@ -156,6 +156,17 @@ async def test_update_reuses_chosen_columns(hass, freezer, tmp_path) -> None:
     assert (tmp_path / DOMAIN / f"{UPLOAD_ID}.pdf").exists()
 
 
+async def test_update_says_when_chosen_columns_do_not_fit(hass, freezer) -> None:
+    freezer.move_to("2026-12-22 10:00:00+00:00")
+    entry = await _entry(hass, {"fajr": "1", "dhuhr": "4", "asr": "6", "maghrib": "7", "isha": "9"})
+    result = await _reconfigure(hass, entry)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"pdf_path": str(PDF.with_name("oxford.pdf"))}
+    )
+    assert "columns you chose before" in result["description_placeholders"]["notes"]
+    assert "| Mon 01 Jun | 02:58 |" in result["description_placeholders"]["table"]
+
+
 async def test_cancelled_update_changes_nothing(hass, freezer, tmp_path) -> None:
     freezer.move_to("2026-12-22 10:00:00+00:00")
     entry = await _entry(hass)

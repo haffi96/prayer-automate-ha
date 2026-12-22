@@ -22,7 +22,7 @@
       },
       "preview": {
         "title": "Check the prayer times",
-        "description": "Found **{count} days**, {first} to {last}. Compare a few with your PDF.\n\n{notes}\n\n{table}",
+        "description": "Found **{count} days**, {first} to {last}. Compare a few with your PDF, then scroll down to confirm.\n\n{notes}\n\n{table}",
         "menu_options": {
           "create": "Looks right, create the sensors",
           "columns": "Wrong times, choose the columns",

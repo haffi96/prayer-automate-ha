@@ -66,6 +66,7 @@ class PrayerTimetableConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._name = DEFAULT_NAME
         self._data: dict[str, Any] = {}
         self._timetable: Timetable | None = None
+        self._columns_dropped = False
         # An upload that no config entry refers to yet.
         self._stored_upload: Path | None = None
 
@@ -157,6 +158,8 @@ class PrayerTimetableConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         rows = self._timetable.rows
         today = dt_util.now().date()
         notes = list(self._timetable.warnings)
+        if self._columns_dropped:
+            notes.insert(0, "The columns you chose before do not fit this PDF, so they were detected again.")
         if not rows[0].day <= today <= rows[-1].day:
             notes.append("Today is not in this timetable, so the sensors stay unknown until it starts.")
             if today > rows[-1].day:
@@ -188,6 +191,7 @@ class PrayerTimetableConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if error := await self._async_parse():
                 errors["base"] = error
             elif self._timetable.rows:
+                self._columns_dropped = False
                 return await self.async_step_preview()
             else:
                 errors["base"] = "cannot_parse"
@@ -251,11 +255,13 @@ class PrayerTimetableConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def _async_parse_with_columns(self, current: config_entries.ConfigEntry) -> str | None:
         """Parse with the stored column choice, if it still exists in this PDF."""
+        self._columns_dropped = False
         if columns := current.data.get(CONF_COLUMNS):
             self._data[CONF_COLUMNS] = columns
             if (error := await self._async_parse()) != "columns_changed":
                 return error
             self._data.pop(CONF_COLUMNS)
+            self._columns_dropped = True
         return await self._async_parse()
 
     def _is_upload(self, path: str) -> bool:
